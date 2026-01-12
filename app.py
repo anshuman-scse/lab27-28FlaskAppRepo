@@ -1,27 +1,19 @@
-from flask import Flask, request, jsonify
+from flask import Flask, render_template, request
 import joblib
 import numpy as np
 
 app = Flask(__name__)
 model = joblib.load("student_pass_model.pkl")
 
-@app.route('/')
+@app.route("/", methods=["GET", "POST"])
 def home():
-    return "Student Pass/Fail Prediction API"
+    prediction = None
+    if request.method == "POST":
+        study_hours = float(request.form["study_hours"])
+        attendance = float(request.form["attendance"])
+        pred = model.predict(np.array([[study_hours, attendance]]))[0]
+        prediction = "PASS" if pred == 1 else "FAIL"
+    return render_template("index.html", prediction=prediction)
 
-@app.route('/predict', methods=['POST'])
-def predict():
-    data = request.get_json(force=True)
-    
-    study_hours = data['study_hours']
-    attendance = data['attendance']
-    
-    input_data = np.array([[study_hours, attendance]])
-    prediction = model.predict(input_data)
-    
-    result = "PASS" if prediction[0] == 1 else "FAIL"
-    
-    return jsonify({'prediction': result})
-
-if __name__ == '__main__':
-    app.run(debug=True)
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=7860)
